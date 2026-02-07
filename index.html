@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>トランプ・カオス・メーカー</title>
+    <style>
+        body { 
+    font-family: 'Helvetica Neue', Arial, sans-serif; 
+    background-color: #1a1a1a; 
+    color: white; 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    justify-content: center; 
+    height: 100vh; 
+    margin: 0; 
+}
+.card { 
+    background: white; 
+    color: #333; 
+    padding: 30px; 
+    border-radius: 20px; 
+    box-shadow: 0 10px 20px rgba(0,0,0,0.5); 
+    width: 80%; 
+    max-width: 400px; 
+    text-align: center; 
+}
+h1 { color: #e74c3c; font-size: 24px; }
+#rule-text { 
+    font-size: 20px; 
+    font-weight: bold; 
+    margin: 20px 0; 
+    min-height: 80px; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+}
+/* ボタンの色を落ち着いたネイビーに */
+button { 
+    background: #2c3e50; 
+    color: #ecf0f1; 
+    border: none; 
+    padding: 15px 30px; 
+    font-size: 18px; 
+    border-radius: 10px; /* 角を少し立たせる */
+    cursor: pointer; 
+    transition: 0.3s; 
+    font-weight: bold;
+    border-bottom: 4px solid #1a252f; /* 立体感 */
+}
+button:hover { background: #34495e; transform: translateY(2px); border-bottom: 2px solid #1a252f; }
+
+/* 見出しの色をゴールドっぽく */
+h1 { color: #d4af37; font-size: 24px; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+    <h1>🃏 トランプ・カオス・メーカー</h1>
+    <p style="color: #666; font-size: 14px;">ゲーム名を入力してね</p>
+    
+    <input type="text" id="game-name" placeholder="例：ババ抜き、スピード" 
+           style="padding: 10px; border-radius: 10px; border: 1px solid #ddd; width: 80%; margin-bottom: 20px; font-size: 16px;">
+    
+    <div id="rule-text">どんなカオスが起きるかな？</div>
+    <button onclick="generateRule()">改造する</button>
+</div>
+
+
+    <script>
+        const API_KEY = ''; 
+
+async function generateRule() {
+    const gameNameInput = document.getElementById('game-name');
+    const display = document.getElementById('rule-text');
+    const gameName = gameNameInput.value.trim(); // 空白を除去
+
+    if (!gameName) {
+        display.innerText = "まずはゲーム名を入れてね！";
+        return;
+    }
+
+    display.innerText = `${gameName}を改造中...`;
+
+    // 2026年現在の安定版URL
+    const MODEL_NAME = "gemini-flash-latest"; 
+    const URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${API_KEY}`;
+
+    const promptData = {
+        contents: [{
+            parts: [{ 
+                text: `トランプゲーム「${gameName}」の面白さを倍増させる、現実的に実行可能でワクワクする追加ルールを1つだけ、30文字以内で提案して。条件：道具不要、トランプだけで完結。説明不要、ルール名と内容のみ。`
+            }]
+        }]
+    };
+
+    try {
+        const response = await fetch(URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(promptData)
+        });
+
+        const data = await response.json();
+        
+        // エラーの詳細を判定する
+        if (data.error) {
+            console.error("API Error:", data.error);
+            if (data.error.status === "PERMISSION_DENIED") {
+                display.innerText = "キーが無効か、設定が未完了です。";
+            } else if (response.status === 429) {
+                display.innerText = "リミット到達！1分待ってね。";
+            } else {
+                display.innerText = "エラー: " + data.error.message;
+            }
+            return;
+        }
+
+        if (data.candidates && data.candidates[0].content) {
+            display.innerText = data.candidates[0].content.parts[0].text;
+        } else {
+            display.innerText = "AIが答えを思いつきませんでした。";
+        }
+    } catch (error) {
+        console.error("Network Error:", error);
+        display.innerText = "通信エラー！接続を確認してね。";
+    }
+}
+    </script>
+</body>
+</html>
